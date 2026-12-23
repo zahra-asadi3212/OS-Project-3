@@ -1,3 +1,4 @@
+#include "logger_demo.hpp"
 #include "resource_demo.hpp"
 #include "cli.hpp"
 #include "csv_reader.hpp"
@@ -14,6 +15,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "logger") {
+
+    run_logger_demo();
+
+    return 0;
+}
 	if (mode == "resource") {
 
     run_resource_demo();
