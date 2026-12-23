@@ -1,0 +1,14 @@
+# Compiled executable
+minijudge
+
+# Object files
+*.o
+*.out
+
+# Generated run outputs
+runs/*
+!runs/.gitkeep
+
+# Temporary files
+*.tmp
+*~
