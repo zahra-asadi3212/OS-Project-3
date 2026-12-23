@@ -1,3 +1,4 @@
+#include "cli.hpp"
 #include "csv_reader.hpp"
 #include <exception>
 #include <iostream>
@@ -74,7 +75,34 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    std::cout << "MiniJudge Project Started!" << std::endl;
+	try {
+
+    Config config = parse_arguments(argc, argv);
+
+    std::cout << "Configuration loaded!\n";
+
+    std::cout
+        << "Input: " << config.input_path << "\n"
+        << "Output: " << config.output_dir << "\n"
+        << "Mode: " << config.mode << "\n"
+        << "Board: " << config.board << "\n"
+        << "Producers: " << config.producers << "\n"
+        << "Workers: " << config.workers << "\n"
+        << "Queue: " << config.queue_capacity << "\n"
+        << "Slots: " << config.slots << "\n"
+        << "Readers: " << config.readers << "\n"
+        << "Read-ms: " << config.read_ms << "\n"
+        << "CPU: " << config.cpu_capacity << "\n"
+        << "MEM: " << config.mem_capacity << "\n"
+        << "GPU: " << config.gpu_capacity << "\n";
 
     return 0;
+
+} catch (const std::exception& e) {
+
+    std::cerr << "Error: "
+              << e.what() << "\n";
+
+    return 1;
+}
 }
