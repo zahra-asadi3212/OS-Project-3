@@ -1,3 +1,5 @@
+#include "csv_reader.hpp"
+#include <exception>
 #include <iostream>
 #include <string>
 #include "slots_demo.hpp"
@@ -10,6 +12,49 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "csv") {
+
+    if (argc != 3) {
+
+        std::cerr
+            << "Usage: ./minijudge csv <file>\n";
+
+        return 1;
+    }
+
+    try {
+
+        auto submissions = read_csv(argv[2]);
+
+        std::cout << "CSV loaded successfully!\n";
+
+        std::cout << "Total submissions: "
+                  << submissions.size()
+                  << "\n";
+
+        for (const auto& s : submissions) {
+
+            std::cout
+                << "ID=" << s.id
+                << " User=" << s.user
+                << " CPU=" << s.cpu
+                << " MEM=" << s.mem
+                << " GPU=" << s.gpu
+                << " Duration=" << s.duration_ms
+                << " Accepted=" << s.accepted
+                << "\n";
+        }
+
+        return 0;
+
+    } catch (const std::exception& e) {
+
+        std::cerr << "Error: "
+                  << e.what() << "\n";
+
+        return 1;
+    }
+}
 	if (mode == "model") {
    	 run_model_test();
    	 return 0;
