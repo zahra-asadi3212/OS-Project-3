@@ -5,101 +5,174 @@
 #include <thread>
 #include <vector>
 #include <atomic>
-
-constexpr int WORKERS = 3;
-constexpr int PRODUCERS = 2;
-constexpr int JOBS_PER_PRODUCER = 8;
+#include <syncstream>
+#include <stdexcept>
 
 constexpr int STOP_SIGNAL = -1;
 
-void run_queue_demo() {
+static void test_queue(
+    int capacity,
+    int producer_count,
+    int worker_count,
+    int jobs_per_producer
+) {
 
-    BoundedQueue<int> queue(4);
+    BoundedQueue<int> queue(capacity);
+
+    const int expected =
+        producer_count * jobs_per_producer;
 
     std::atomic<int> processed{0};
+    std::atomic<int> stopped{0};
+    std::atomic<bool> valid{true};
+
+    std::vector<int> seen(expected + 1, 0);
+    std::mutex seen_mutex;
 
     std::vector<std::thread> workers;
     std::vector<std::thread> producers;
 
-    // 1. Create Workers
-    for (int i = 0; i < WORKERS; i++) {
+    std::cout << "\n===== Queue Test =====\n"
+              << "Capacity: " << capacity << "\n"
+              << "Producers: " << producer_count << "\n"
+              << "Workers: " << worker_count << "\n"
+              << "Expected jobs: " << expected << "\n";
+
+    // Create workers
+    for (int i = 0; i < worker_count; i++) {
 
         workers.emplace_back([&, i]() {
 
             while (true) {
 
-                int job = queue.pop();
+                auto [job, queue_size] =
+                    queue.pop_with_size();
 
-                // Stop signal
+                if (queue_size >
+                    static_cast<std::size_t>(capacity)) {
+                    valid.store(false);
+                }
+
                 if (job == STOP_SIGNAL) {
-                    std::cout << "Worker "
-                              << i
-                              << " stopped."
-                              << std::endl;
+
+                    stopped.fetch_add(1);
+
+                    std::osyncstream(std::cout)
+                        << "Worker " << i
+                        << " stopped.\n";
+
                     break;
                 }
 
-                processed.fetch_add(
-                    1,
-                    std::memory_order_relaxed
-                );
+                {
+                    std::lock_guard<std::mutex>
+                        lock(seen_mutex);
 
-                std::cout << "Worker "
-                          << i
-                          << " processed job "
-                          << job
-                          << std::endl;
+                    if (job < 1 || job > expected) {
+                        valid.store(false);
+                    } else {
+                        seen[job]++;
+                    }
+                }
+
+                processed.fetch_add(1);
+
+                std::osyncstream(std::cout)
+                    << "DEQUEUE"
+                    << " worker=" << i
+                    << " job=" << job
+                    << " size=" << queue_size
+                    << "\n";
             }
         });
     }
 
-    // 2. Create Producers
-    for (int i = 0; i < PRODUCERS; i++) {
+    // Create producers
+    for (int i = 0; i < producer_count; i++) {
 
         producers.emplace_back([&, i]() {
 
-            for (int j = 1; j <= JOBS_PER_PRODUCER; j++) {
+            for (int j = 1;
+                 j <= jobs_per_producer;
+                 j++) {
 
-                int job = i * JOBS_PER_PRODUCER + j;
+                int job =
+                    i * jobs_per_producer + j;
 
-                queue.push(job);
+                auto queue_size = queue.push(job);
 
-                std::cout << "Producer "
-                          << i
-                          << " submitted job "
-                          << job
-                          << std::endl;
+                if (queue_size >
+                    static_cast<std::size_t>(capacity)) {
+                    valid.store(false);
+                }
+
+                std::osyncstream(std::cout)
+                    << "ENQUEUE"
+                    << " producer=" << i
+                    << " job=" << job
+                    << " size=" << queue_size
+                    << "\n";
             }
         });
     }
 
-    // 3. Wait for all Producers
+    // Wait for producers
     for (auto& producer : producers) {
         producer.join();
     }
 
-    std::cout << "All producers finished."
-              << std::endl;
-
-    // 4. Send one stop signal per Worker
-    for (int i = 0; i < WORKERS; i++) {
+    // Send stop signals
+    for (int i = 0; i < worker_count; i++) {
         queue.push(STOP_SIGNAL);
     }
 
-    // 5. Wait for all Workers
+    // Wait for workers
     for (auto& worker : workers) {
         worker.join();
     }
 
-    // 6. Final result
-    std::cout << "\nQueue test completed!"
-              << std::endl;
+    // Check for missing or duplicate jobs
+    for (int id = 1; id <= expected; id++) {
 
-    std::cout << "Expected jobs: "
-              << PRODUCERS * JOBS_PER_PRODUCER
-              << std::endl;
+        if (seen[id] != 1) {
+            valid.store(false);
+        }
+    }
+
+    bool passed =
+        processed.load() == expected &&
+        stopped.load() == worker_count &&
+        queue.size() == 0 &&
+        valid.load();
+
+    std::cout << "\nExpected jobs: "
+              << expected << "\n";
 
     std::cout << "Processed jobs: "
-              << processed.load()
-              << std::endl;
+              << processed.load() << "\n";
+
+    std::cout << "Stopped workers: "
+              << stopped.load() << "\n";
+
+    std::cout << "Final queue size: "
+              << queue.size() << "\n";
+
+    std::cout << "Test result: "
+              << (passed ? "PASS" : "FAIL")
+              << "\n";
+
+    if (!passed) {
+        throw std::runtime_error("Queue test failed");
+    }
+}
+
+void run_queue_demo() {
+
+    test_queue(4, 2, 3, 8);
+
+    test_queue(1, 4, 8, 8);
+
+    test_queue(4, 4, 8, 0);
+
+    std::cout << "\nAll queue tests passed!\n";
 }
