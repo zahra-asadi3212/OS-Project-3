@@ -1,3 +1,4 @@
+#include "resource_demo.hpp"
 #include "cli.hpp"
 #include "csv_reader.hpp"
 #include <exception>
@@ -13,6 +14,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "resource") {
+
+    run_resource_demo();
+
+    return 0;
+}
 	if (mode == "csv") {
 
     if (argc != 3) {
