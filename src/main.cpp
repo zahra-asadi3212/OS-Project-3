@@ -1,3 +1,4 @@
+#include "board_lock_demo.hpp"
 #include "logger_demo.hpp"
 #include "resource_demo.hpp"
 #include "cli.hpp"
@@ -15,6 +16,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "board") {
+
+    run_board_lock_demo();
+
+    return 0;
+}
 	if (mode == "logger") {
 
     run_logger_demo();
