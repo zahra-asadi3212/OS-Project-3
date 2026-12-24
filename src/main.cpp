@@ -1,3 +1,4 @@
+#include "scoreboard_demo.hpp"
 #include "board_lock_demo.hpp"
 #include "logger_demo.hpp"
 #include "resource_demo.hpp"
@@ -16,6 +17,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+if (mode == "scoreboard") {
+
+    run_scoreboard_demo();
+
+    return 0;
+}
 	if (mode == "board") {
 
     run_board_lock_demo();
