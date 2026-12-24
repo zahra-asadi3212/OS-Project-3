@@ -24,7 +24,7 @@ private:
     Logger* logger;
 
     void log_state(
-        const std::string& event,
+        std::string_view event,
         int thread
     );
 

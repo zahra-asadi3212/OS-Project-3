@@ -4,39 +4,66 @@
 #include <iomanip>
 #include <stdexcept>
 
-Logger::Logger(Clock::time_point start)
-    : start_time(start) {
-}
+Logger::Logger(
+    Clock::time_point start
+)
+    : start_time(start) {}
+
 
 void Logger::log(
-    const std::string& event,
+    std::string_view event,
     int id,
     int thread,
     int a,
     int b,
     int c
-) {
+) noexcept {
 
-    std::lock_guard<std::mutex>
-        lock(logger_mutex);
+    try {
 
-    auto now = Clock::now();
+        std::lock_guard<std::mutex>
+            lock(logger_mutex);
 
-    double time_ms =
-        std::chrono::duration<double, std::milli>(
-            now - start_time
-        ).count();
+        if (failed.load(
+                std::memory_order_relaxed)) {
 
-    events.push_back({
-        time_ms,
-        event,
-        id,
-        thread,
-        a,
-        b,
-        c
-    });
+            return;
+        }
+
+        auto now = Clock::now();
+
+        double time_ms =
+            std::chrono::duration<double, std::milli>(
+                now - start_time
+            ).count();
+
+        events.push_back({
+            time_ms,
+            std::string(event),
+            id,
+            thread,
+            a,
+            b,
+            c
+        });
+
+    } catch (...) {
+
+        failed.store(
+            true,
+            std::memory_order_relaxed
+        );
+    }
 }
+
+
+bool Logger::has_failed() const noexcept {
+
+    return failed.load(
+        std::memory_order_relaxed
+    );
+}
+
 
 void Logger::write_csv(
     const std::string& path
@@ -45,9 +72,17 @@ void Logger::write_csv(
     std::lock_guard<std::mutex>
         lock(logger_mutex);
 
+    if (has_failed()) {
+
+        throw std::runtime_error(
+            "Event logging failed; output is incomplete"
+        );
+    }
+
     std::ofstream file(path);
 
     if (!file.is_open()) {
+
         throw std::runtime_error(
             "Cannot create event file: " + path
         );
@@ -60,18 +95,20 @@ void Logger::write_csv(
 
     for (const Event& e : events) {
 
-        file << e.time_ms << ","
-             << e.event << ","
-             << e.id << ","
-             << e.thread << ","
-             << e.a << ","
-             << e.b << ","
-             << e.c << "\n";
+        file
+            << e.time_ms << ","
+            << e.event << ","
+            << e.id << ","
+            << e.thread << ","
+            << e.a << ","
+            << e.b << ","
+            << e.c << "\n";
     }
 
     file.close();
 
     if (!file) {
+
         throw std::runtime_error(
             "Error writing event file: " + path
         );

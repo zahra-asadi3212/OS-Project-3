@@ -44,7 +44,7 @@ bool ResourceManager::fits(
 }
 
 void ResourceManager::log_state(
-    const std::string& event,
+    std::string_view event,
     int id,
     int worker
 ) {

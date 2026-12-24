@@ -6,7 +6,7 @@ RWBoardLock::RWBoardLock(
     : logger(event_logger) {}
 
 void RWBoardLock::log_state(
-    const std::string& event,
+    std::string_view event,
     int thread
 ) {
 
