@@ -1,3 +1,4 @@
+#include "queue_logger_demo.hpp"
 #include "scoreboard_demo.hpp"
 #include "board_lock_demo.hpp"
 #include "logger_demo.hpp"
@@ -17,6 +18,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "queue_logger") {
+
+    run_queue_logger_demo();
+
+    return 0;
+}
 if (mode == "scoreboard") {
 
     run_scoreboard_demo();
