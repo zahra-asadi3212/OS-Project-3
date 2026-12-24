@@ -14,3 +14,4 @@ runs/*
 *~
 MiniJudge-CSVs.zip
 OS-CA3.pdf
+__pycache__/
