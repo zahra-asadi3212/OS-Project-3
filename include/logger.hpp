@@ -51,9 +51,11 @@ public:
 
     bool has_failed() const noexcept;
 
+    void set_start_time(Clock::time_point start);
+
 private:
 
-    const Clock::time_point start_time;
+    Clock::time_point start_time;
 
     std::mutex logger_mutex;
 

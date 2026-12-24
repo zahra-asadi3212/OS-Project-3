@@ -71,9 +71,7 @@ void run_judge(const Config& config) {
 
     readers.reserve(config.readers);
 
-    const auto start_time = Clock::now();
-
-    Logger logger(start_time);
+    Logger logger(Clock::time_point{});
 
     ResourceManager resources(
         config.cpu_capacity,
@@ -92,7 +90,11 @@ void run_judge(const Config& config) {
         &logger
     );
 
-    // Timing started before shared managers were constructed.
+    // 3. Start timing immediately before creating threads.
+
+    const auto start_time = Clock::now();
+
+    logger.set_start_time(start_time);
 
     // 4. Start readers.
 

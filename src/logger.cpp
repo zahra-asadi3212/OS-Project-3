@@ -114,3 +114,21 @@ void Logger::write_csv(
         );
     }
 }
+
+
+void Logger::set_start_time(
+    Clock::time_point start
+) {
+
+    std::lock_guard<std::mutex>
+        lock(logger_mutex);
+
+    if (!events.empty() || has_failed()) {
+
+        throw std::logic_error(
+            "Cannot reset logger after logging has started"
+        );
+    }
+
+    start_time = start;
+}

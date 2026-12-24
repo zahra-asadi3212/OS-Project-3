@@ -1,3 +1,4 @@
+#include "judge.hpp"
 #include "slots_logger_demo.hpp"
 #include "scoreboard_logger_demo.hpp"
 #include "resource_logger_demo.hpp"
@@ -135,22 +136,7 @@ if (mode == "scoreboard") {
 
     Config config = parse_arguments(argc, argv);
 
-    std::cout << "Configuration loaded!\n";
-
-    std::cout
-        << "Input: " << config.input_path << "\n"
-        << "Output: " << config.output_dir << "\n"
-        << "Mode: " << config.mode << "\n"
-        << "Board: " << config.board << "\n"
-        << "Producers: " << config.producers << "\n"
-        << "Workers: " << config.workers << "\n"
-        << "Queue: " << config.queue_capacity << "\n"
-        << "Slots: " << config.slots << "\n"
-        << "Readers: " << config.readers << "\n"
-        << "Read-ms: " << config.read_ms << "\n"
-        << "CPU: " << config.cpu_capacity << "\n"
-        << "MEM: " << config.mem_capacity << "\n"
-        << "GPU: " << config.gpu_capacity << "\n";
+    run_judge(config);
 
     return 0;
 
