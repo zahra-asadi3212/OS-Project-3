@@ -5,6 +5,7 @@
 #include <condition_variable>
 
 #include "submission.hpp"
+#include "logger.hpp"
 
 struct Resources {
 
@@ -25,20 +26,40 @@ private:
 
     std::condition_variable resource_cv;
 
+    Logger* logger;
+
     bool fits(const Submission& s) const;
+
+    void log_state(
+        const std::string& event,
+        int id,
+        int worker
+    );
 
 public:
 
-    ResourceManager(int cpu, int mem, int gpu);
+    ResourceManager(
+        int cpu,
+        int mem,
+        int gpu,
+        Logger* event_logger = nullptr
+    );
 
-    bool is_possible(const Submission& s) const;
+    bool is_possible(
+        const Submission& s
+    ) const;
 
-    void acquire(const Submission& s);
+    void acquire(
+        const Submission& s,
+        int worker = -1
+    );
 
-    void release(const Submission& s);
+    void release(
+        const Submission& s,
+        int worker = -1
+    );
 
     Resources get_available();
-
 };
 
 #endif

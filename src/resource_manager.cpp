@@ -5,12 +5,16 @@
 ResourceManager::ResourceManager(
     int cpu,
     int mem,
-    int gpu
+    int gpu,
+    Logger* event_logger
 )
     : total{cpu, mem, gpu},
-      available{cpu, mem, gpu} {
+      available{cpu, mem, gpu},
+      logger(event_logger) {
 
-    if (cpu <= 0 || mem <= 0 || gpu < 0) {
+    if (cpu <= 0 ||
+        mem <= 0 ||
+        gpu < 0) {
 
         throw std::invalid_argument(
             "Invalid resource capacities"
@@ -39,8 +43,28 @@ bool ResourceManager::fits(
            s.gpu <= available.gpu;
 }
 
+void ResourceManager::log_state(
+    const std::string& event,
+    int id,
+    int worker
+) {
+
+    if (logger != nullptr) {
+
+        logger->log(
+            event,
+            id,
+            worker,
+            total.cpu - available.cpu,
+            total.mem - available.mem,
+            total.gpu - available.gpu
+        );
+    }
+}
+
 void ResourceManager::acquire(
-    const Submission& s
+    const Submission& s,
+    int worker
 ) {
 
     if (!is_possible(s)) {
@@ -56,16 +80,22 @@ void ResourceManager::acquire(
     resource_cv.wait(lock, [&]() {
 
         return fits(s);
-
     });
 
     available.cpu -= s.cpu;
     available.mem -= s.mem;
     available.gpu -= s.gpu;
+
+    log_state(
+        "resource_acquire",
+        s.id,
+        worker
+    );
 }
 
 void ResourceManager::release(
-    const Submission& s
+    const Submission& s,
+    int worker
 ) {
 
     {
@@ -85,6 +115,12 @@ void ResourceManager::release(
         available.cpu += s.cpu;
         available.mem += s.mem;
         available.gpu += s.gpu;
+
+        log_state(
+            "resource_release",
+            s.id,
+            worker
+        );
     }
 
     resource_cv.notify_all();
