@@ -1,5 +1,4 @@
 #include "scoreboard.hpp"
-
 #include "global_board_lock.hpp"
 #include "rw_board_lock.hpp"
 #include "board_guard.hpp"
@@ -9,18 +8,24 @@
 #include <stdexcept>
 
 Scoreboard::Scoreboard(
-    const std::string& board_type
-) {
+    const std::string& board_type,
+    Logger* event_logger
+)
+    : logger(event_logger) {
 
     if (board_type == "global") {
 
         board_lock =
-            std::make_unique<GlobalBoardLock>();
+            std::make_unique<GlobalBoardLock>(
+                event_logger
+            );
 
     } else if (board_type == "rw") {
 
         board_lock =
-            std::make_unique<RWBoardLock>();
+            std::make_unique<RWBoardLock>(
+                event_logger
+            );
 
     } else {
 
@@ -30,12 +35,16 @@ Scoreboard::Scoreboard(
     }
 }
 
+
 void Scoreboard::commit(Result result) {
 
     auto request_time =
         std::chrono::steady_clock::now();
 
-    WriteGuard guard(*board_lock);
+    WriteGuard guard(
+        *board_lock,
+        result.worker
+    );
 
     auto acquired_time =
         std::chrono::steady_clock::now();
@@ -53,10 +62,24 @@ void Scoreboard::commit(Result result) {
 
         accepted++;
     }
+
+    if (logger != nullptr) {
+
+        logger->log(
+            "commit",
+            result.id,
+            result.worker,
+            result.accepted ? 1 : 0,
+            0,
+            0
+        );
+    }
 }
 
+
 Snapshot Scoreboard::read_snapshot(
-    int read_ms
+    int read_ms,
+    int reader
 ) {
 
     if (read_ms < 0) {
@@ -66,7 +89,10 @@ Snapshot Scoreboard::read_snapshot(
         );
     }
 
-    ReadGuard guard(*board_lock);
+    ReadGuard guard(
+        *board_lock,
+        reader
+    );
 
     Snapshot snapshot;
 
@@ -110,12 +136,46 @@ Snapshot Scoreboard::read_snapshot(
     return snapshot;
 }
 
-std::vector<Result> Scoreboard::get_results() {
 
-    ReadGuard guard(*board_lock);
+// Call only after all worker and reader threads
+// have finished and have been joined.
+
+std::vector<Result> Scoreboard::get_results() {
 
     return results;
 }
+
+
+// Call only after all worker and reader threads
+// have finished and have been joined.
+
+Snapshot Scoreboard::get_final_snapshot() const {
+
+    Snapshot snapshot;
+
+    snapshot.result_count = results.size();
+
+    snapshot.completed = completed;
+
+    snapshot.accepted = accepted;
+
+    for (const Result& result : results) {
+
+        if (result.accepted) {
+
+            snapshot.actual_accepted++;
+        }
+    }
+
+    snapshot.consistent =
+        snapshot.result_count ==
+            snapshot.completed &&
+        snapshot.actual_accepted ==
+            snapshot.accepted;
+
+    return snapshot;
+}
+
 
 std::size_t Scoreboard::get_reads() const {
 
@@ -123,6 +183,7 @@ std::size_t Scoreboard::get_reads() const {
         std::memory_order_relaxed
     );
 }
+
 
 std::size_t Scoreboard::get_bad_reads() const {
 

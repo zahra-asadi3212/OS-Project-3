@@ -9,17 +9,23 @@ private:
 
     BoardLock& board;
 
+    int thread_id;
+
 public:
 
-    explicit ReadGuard(BoardLock& lock)
-        : board(lock) {
+    explicit ReadGuard(
+        BoardLock& lock,
+        int thread = -1
+    )
+        : board(lock),
+          thread_id(thread) {
 
-        board.lock_read();
+        board.lock_read(thread_id);
     }
 
     ~ReadGuard() {
 
-        board.unlock_read();
+        board.unlock_read(thread_id);
     }
 
     ReadGuard(const ReadGuard&) = delete;
@@ -29,23 +35,30 @@ public:
     ) = delete;
 };
 
+
 class WriteGuard {
 
 private:
 
     BoardLock& board;
 
+    int thread_id;
+
 public:
 
-    explicit WriteGuard(BoardLock& lock)
-        : board(lock) {
+    explicit WriteGuard(
+        BoardLock& lock,
+        int thread = -1
+    )
+        : board(lock),
+          thread_id(thread) {
 
-        board.lock_write();
+        board.lock_write(thread_id);
     }
 
     ~WriteGuard() {
 
-        board.unlock_write();
+        board.unlock_write(thread_id);
     }
 
     WriteGuard(const WriteGuard&) = delete;

@@ -1,10 +1,11 @@
 #ifndef RW_BOARD_LOCK_HPP
 #define RW_BOARD_LOCK_HPP
 
-#include "board_lock.hpp"
-
 #include <mutex>
 #include <condition_variable>
+
+#include "board_lock.hpp"
+#include "logger.hpp"
 
 class RWBoardLock : public BoardLock {
 
@@ -20,15 +21,36 @@ private:
 
     bool writing = false;
 
+    Logger* logger;
+
+    void log_state(
+        const std::string& event,
+        int thread
+    );
+
 public:
 
-    void lock_read() override;
+    explicit RWBoardLock(
+        Logger* event_logger = nullptr
+    );
+
+    void lock_read(
+        int thread = -1
+    ) override;
+
+    void unlock_read(
+        int thread = -1
+    ) override;
+
+    void lock_write(
+        int thread = -1
+    ) override;
+
+    void unlock_write(
+        int thread = -1
+    ) override;
+
     void wait_for_waiting_writer();
-    void unlock_read() override;
-
-    void lock_write() override;
-
-    void unlock_write() override;
 };
 
 #endif

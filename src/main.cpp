@@ -1,4 +1,5 @@
 #include "slots_logger_demo.hpp"
+#include "scoreboard_logger_demo.hpp"
 #include "resource_logger_demo.hpp"
 #include "queue_logger_demo.hpp"
 #include "scoreboard_demo.hpp"
@@ -20,6 +21,12 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
 
         std::string mode = argv[1];
+	if (mode == "scoreboard_logger") {
+
+    run_scoreboard_logger_demo();
+
+    return 0;
+}
 	if (mode == "slots_logger") {
 
     run_slots_logger_demo();

@@ -3,6 +3,7 @@
 
 #include "result.hpp"
 #include "board_lock.hpp"
+#include "logger.hpp"
 
 #include <vector>
 #include <atomic>
@@ -23,6 +24,7 @@ struct Snapshot {
     bool consistent = true;
 };
 
+
 class Scoreboard {
 
 private:
@@ -39,17 +41,25 @@ private:
 
     std::atomic<std::size_t> bad_reads{0};
 
+    Logger* logger;
+
 public:
 
     explicit Scoreboard(
-        const std::string& board_type
+        const std::string& board_type,
+        Logger* event_logger = nullptr
     );
 
     void commit(Result result);
 
-    Snapshot read_snapshot(int read_ms);
+    Snapshot read_snapshot(
+        int read_ms,
+        int reader = -1
+    );
 
     std::vector<Result> get_results();
+
+    Snapshot get_final_snapshot() const;
 
     std::size_t get_reads() const;
 

@@ -7,13 +7,21 @@ public:
 
     virtual ~BoardLock() = default;
 
-    virtual void lock_read() = 0;
+    virtual void lock_read(
+        int thread = -1
+    ) = 0;
 
-    virtual void unlock_read() = 0;
+    virtual void unlock_read(
+        int thread = -1
+    ) = 0;
 
-    virtual void lock_write() = 0;
+    virtual void lock_write(
+        int thread = -1
+    ) = 0;
 
-    virtual void unlock_write() = 0;
+    virtual void unlock_write(
+        int thread = -1
+    ) = 0;
 };
 
 #endif
