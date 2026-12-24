@@ -24,52 +24,52 @@ int main(int argc, char* argv[]) {
         std::string mode = argv[1];
 	if (mode == "scoreboard_logger") {
 
-    run_scoreboard_logger_demo();
+        run_scoreboard_logger_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "slots_logger") {
 
-    run_slots_logger_demo();
+        run_slots_logger_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "resource_logger") {
 
-    run_resource_logger_demo();
+        run_resource_logger_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "queue_logger") {
 
-    run_queue_logger_demo();
+        run_queue_logger_demo();
 
-    return 0;
-}
-if (mode == "scoreboard") {
+        return 0;
+    }
+    if (mode == "scoreboard") {
 
-    run_scoreboard_demo();
+        run_scoreboard_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "board") {
 
-    run_board_lock_demo();
+        run_board_lock_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "logger") {
 
-    run_logger_demo();
+        run_logger_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "resource") {
 
-    run_resource_demo();
+        run_resource_demo();
 
-    return 0;
-}
+        return 0;
+    }
 	if (mode == "csv") {
 
     if (argc != 3) {
